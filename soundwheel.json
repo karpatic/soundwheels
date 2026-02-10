@@ -1,0 +1,56 @@
+{
+            "Angry": {
+                "Let down": ["Betrayed", "Resentful"],
+                "Humiliated": ["Disrespected", "Ridiculed"],
+                "Bitter": ["Indignant", "Violated"],
+                "Mad": ["Furious", "Jealous"],
+                "Aggressive": ["Provoked", "Hostile"],
+                "Frustrated": ["Annoyed", "Infuriated"],
+                "Distant": ["Withdrawn", "Numb"],
+                "Critical": ["Skeptical", "Dismissive"]
+            },
+            "Disgusted": {
+                "Disapproving": ["Judgmental", "Embarrassed"],
+                "Disappointed": ["Appalled", "Revolted"],
+                "Awful": ["Nauseated", "Detestable"],
+                "Repelled": ["Horrified", "Hesitant"]
+            },
+            "Sad": {
+                "Hurt": ["Embarrassed", "Disappointed"],
+                "Depressed": ["Empty", "Remorseful"],
+                "Guilty": ["Ashamed", "Regretful"],
+                "Despair": ["Grief", "Powerless"],
+                "Vulnerable": ["Fragile", "Victimized"],
+                "Lonely": ["Abandoned", "Isolated"]
+            },
+            "Happy": {
+                "Optimistic": ["Inspired", "Hopeful"],
+                "Trusting": ["Intimate", "Sensitive"],
+                "Peaceful": ["Thankful", "Loving"],
+                "Powerful": ["Courageous", "Valued"],
+                "Accepted": ["Respected", "Fulfilled"],
+                "Proud": ["Confident", "Successful"],
+                "Interested": ["Inquisitive", "Curious"],
+                "Joyful": ["Free", "Cheerful"]
+            },
+            "Surprised": {
+                "Startled": ["Shocked", "Dismayed"],
+                "Confused": ["Disillusioned", "Perplexed"],
+                "Amazed": ["Astonished", "Awe"],
+                "Excited": ["Eager", "Energetic"]
+            },
+            "Bad": {
+                "Bored": ["Indifferent", "Apathetic"],
+                "Busy": ["Pressured", "Rushed"],
+                "Stressed": ["Overwhelmed", "Out of control"],
+                "Tired": ["Sleepy", "Unfocused"]
+            },
+            "Fearful": {
+                "Scared": ["Helpless", "Frightened"],
+                "Anxious": ["Overwhelmed", "Worried"],
+                "Insecure": ["Inadequate", "Inferior"],
+                "Weak": ["Worthless", "Insignificant"],
+                "Rejected": ["Excluded", "Persecuted"],
+                "Threatened": ["Nervous", "Exposed"]
+            }
+        }

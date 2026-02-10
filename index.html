@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+    <!-- https://www.myinstants.com/en/index/us/-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Feelings Board</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            background: #f5f5f5;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        
+        #container {
+            position: relative;
+            width: 100vh;
+            height: 100vh;
+            cursor: grab;
+            margin-left: calc(-0.48 * 100vh);
+        }
+        
+        #container.grabbing {
+            cursor: grabbing;
+        }
+        
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .segment {
+            stroke: white;
+            stroke-width: 2;
+            transition: opacity 0.2s;
+            cursor: pointer;
+        }
+        
+        .segment:hover {
+            opacity: 0.8;
+        }
+        
+        text {
+            pointer-events: none;
+            user-select: none;
+        }
+        
+        #wheelGroup {
+            transform-origin: center;
+        }
+
+        #instructions {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            font-size: 18px;
+            color: #333;
+            font-weight: 500;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        #helpButton {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 1000;
+            transition: background 0.3s;
+        }
+
+        #helpButton:hover {
+            background: #45a049;
+        }
+
+        #modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #modal.show {
+            display: flex;
+        }
+
+        #modalContent {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        #closeModal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+            border: none;
+            background: none;
+        }
+
+        #closeModal:hover {
+            color: #000;
+        }
+
+        #modalContent h2 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        #modalContent p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        #topRightMenu {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 99999;
+            pointer-events: auto;
+        }
+
+        #menuButton {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 1px solid rgba(0,0,0,0.15);
+            background: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+            color: #222;
+        }
+
+        #menuButton:hover {
+            background: #fafafa;
+        }
+
+        #menuDropdown {
+            position: absolute;
+            top: 46px;
+            right: 0;
+            min-width: 220px;
+            background: white;
+            border: 1px solid rgba(0,0,0,0.12);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.14);
+            border-radius: 12px;
+            padding: 8px;
+            display: none;
+            z-index: 100000;
+        }
+
+        #menuDropdown.show {
+            display: block;
+        }
+
+        #menuDropdown .toolbtn {
+            width: 100%;
+            text-align: left;
+            box-shadow: none;
+            border-radius: 10px;
+        }
+
+        #menuDropdown .menusep {
+            height: 1px;
+            background: rgba(0,0,0,0.08);
+            margin: 6px 0;
+        }
+
+        .toolbtn {
+            border: 1px solid rgba(0,0,0,0.15);
+            background: white;
+            color: #222;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            font-size: 14px;
+        }
+
+        .toolbtn:hover {
+            background: #fafafa;
+        }
+
+        .toolbtn.primary {
+            border-color: rgba(76,175,80,0.4);
+        }
+
+        #zipFileInput {
+            display: none;
+        }
+
+        #wheelFileInput {
+            display: none;
+        }
+
+        .segment.has-user-audio {
+            stroke: rgba(0,0,0,0.7);
+            stroke-width: 3;
+        }
+
+        #recorderPanel {
+            position: fixed;
+            top: 66px;
+            right: 16px;
+            width: min(360px, calc(100vw - 32px));
+            max-height: calc(100vh - 92px);
+            overflow: auto;
+            background: rgba(255,255,255,0.98);
+            padding: 14px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.18);
+            z-index: 1600;
+            border: 1px solid rgba(0,0,0,0.08);
+            /* Avoid backdrop-filter here: it can create stacking/compositing quirks in some browsers */
+        }
+
+        #recorderPanel.collapsed {
+            height: auto;
+            max-height: none;
+            width: auto;
+            padding: 10px;
+        }
+
+        #recorderPanel.collapsed #recorderBody {
+            display: none;
+        }
+
+        #recorderHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        #recorderHeaderLeft {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        #recorderMiniTitle {
+            font-size: 14px;
+            font-weight: 700;
+            color: #222;
+            line-height: 1.1;
+        }
+
+        #recorderMiniSub {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.2;
+        }
+
+        #recordTitle {
+            margin: 0 0 8px 0;
+            font-size: 18px;
+            color: #222;
+        }
+
+        #recordMeta {
+            margin: 0 0 12px 0;
+            font-size: 13px;
+            color: #666;
+        }
+
+        #recordClose {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+            cursor: pointer;
+            border: 1px solid rgba(0,0,0,0.12);
+            background: white;
+            border-radius: 10px;
+            padding: 6px 10px;
+        }
+
+        #recordClose:hover {
+            background: #fafafa;
+        }
+
+        #recordActions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0 12px 0;
+        }
+
+        #recordActions .toolbtn {
+            border-radius: 10px;
+        }
+
+        #recordStatus {
+            font-size: 13px;
+            color: #444;
+            margin: 8px 0 0 0;
+        }
+
+        #recordPreview {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 18px;
+            left: 18px;
+            background: rgba(0,0,0,0.82);
+            color: white;
+            padding: 10px 12px;
+            border-radius: 10px;
+            z-index: 4000;
+            max-width: min(560px, calc(100vw - 36px));
+            font-size: 14px;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            pointer-events: none;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div id="instructions">Spin around and click a segment</div>
+
+    <div id="topRightMenu">
+        <button id="menuButton" title="Menu" aria-haspopup="true" aria-expanded="false">☰</button>
+        <div id="menuDropdown" role="menu" aria-label="Menu">
+            <button id="exportZipBtn" class="toolbtn" role="menuitem">Export my audio (.zip)</button>
+            <button id="importZipBtn" class="toolbtn" role="menuitem">Import audio (.zip)</button>
+            <div class="menusep"></div>
+            <button id="clearMyAudioBtn" class="toolbtn" role="menuitem">Clear my audio</button>
+
+            <div class="menusep"></div>
+            <button id="downloadWheelBtn" class="toolbtn" role="menuitem">Download soundwheel (.json)</button>
+            <button id="uploadWheelBtn" class="toolbtn" role="menuitem">Upload soundwheel (.json)</button>
+            <button id="resetWheelBtn" class="toolbtn" role="menuitem">Reset soundwheel</button>
+        </div>
+        <input id="zipFileInput" type="file" accept=".zip" />
+        <input id="wheelFileInput" type="file" accept="application/json,.json" />
+    </div>
+    
+    <button id="helpButton">?</button>
+    
+    <div id="modal">
+        <div id="modalContent">
+            <button id="closeModal">&times;</button>
+            <h2>About Soundwheels</h2>
+            <p>This interactive wheel helps you explore a 3-level set of labels (for example: emotions → feelings → specifics, or topics → subtopics → items).</p>
+            <p><strong>How to use:</strong></p>
+            <ul>
+                <li>Drag or spin the wheel to browse segments</li>
+                <li>Click any label to play its sound</li>
+                <li>Optionally record your own audio per label</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="container">
+        <svg id="wheel" viewBox="0 0 800 800">
+            <g id="wheelGroup">
+                <!-- Wheel will be generated here -->
+            </g>
+        </svg>
+    </div>
+
+    <div id="recorderPanel" class="collapsed">
+        <div id="recorderHeader">
+            <div id="recorderHeaderLeft">
+                <div id="recorderMiniTitle">Recorder</div>
+                <div id="recorderMiniSub">Click a segment to select</div>
+            </div>
+            <button id="recordClose" aria-label="Collapse">Open</button>
+        </div>
+        <div id="recorderBody">
+            <h3 id="recordTitle" style="margin: 0 0 8px 0; font-size: 18px; color: #222;">Record audio</h3>
+            <p id="recordMeta" style="margin: 0 0 12px 0; font-size: 13px; color: #666;">Click any segment label to select it. Use Start/Stop to record; stopping automatically replaces that label’s audio. Use “Use default” to revert to the default file at <code>./assets/audio/&lt;Label&gt;.wav</code>.</p>
+            <div id="recordActions">
+                <button id="startRecBtn" class="toolbtn primary" disabled>Start</button>
+                <button id="stopRecBtn" class="toolbtn" disabled>Stop</button>
+                <button id="playRecBtn" class="toolbtn" disabled>Play</button>
+                <button id="useDefaultBtn" class="toolbtn" disabled>Use default</button>
+            </div>
+            <audio id="recordPreview" controls></audio>
+            <p id="recordStatus"></p>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+    <script>
+        let feelingsData = null;
+
+        // --- Custom soundwheel persistence ---
+        // Stored locally in the browser only.
+        const CUSTOM_WHEEL_STORAGE_KEY = 'soundwheels.customWheel.v1';
+
+        function isPlainObject(v) {
+            return !!v && typeof v === 'object' && !Array.isArray(v);
+        }
+
+        function loadCustomWheelFromStorage() {
+            try {
+                const raw = localStorage.getItem(CUSTOM_WHEEL_STORAGE_KEY);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch {
+                return null;
+            }
+        }
+
+        function saveCustomWheelToStorage(obj) {
+            localStorage.setItem(CUSTOM_WHEEL_STORAGE_KEY, JSON.stringify(obj));
+        }
+
+        function clearCustomWheelFromStorage() {
+            localStorage.removeItem(CUSTOM_WHEEL_STORAGE_KEY);
+        }
+
+        function validateSoundwheelStructure(obj) {
+            const errors = [];
+            if (!isPlainObject(obj)) {
+                return { ok: false, errors: ['Soundwheel must be a JSON object at the top level.'] };
+            }
+
+            const level1 = Object.keys(obj);
+            if (level1.length < 1) errors.push('Soundwheel must have at least 1 top-level category.');
+            if (level1.length > 60) errors.push('Soundwheel has too many top-level categories (max 60).');
+
+            let totalSecondary = 0;
+            let totalTertiary = 0;
+
+            for (const category of level1) {
+                if (typeof category !== 'string' || !category.trim()) {
+                    errors.push('Top-level category names must be non-empty strings.');
+                    continue;
+                }
+                const secondaries = obj[category];
+                if (!isPlainObject(secondaries)) {
+                    errors.push(`Top-level key “${category}” must map to an object of second-level labels.`);
+                    continue;
+                }
+                const secondaryKeys = Object.keys(secondaries);
+                if (secondaryKeys.length < 1) errors.push(`Top-level key “${category}” must have at least 1 second-level label.`);
+                if (secondaryKeys.length > 80) errors.push(`Top-level key “${category}” has too many second-level labels (max 80).`);
+                totalSecondary += secondaryKeys.length;
+
+                for (const secondary of secondaryKeys) {
+                    if (typeof secondary !== 'string' || !secondary.trim()) {
+                        errors.push(`Top-level key “${category}” has an empty second-level label.`);
+                        continue;
+                    }
+                    const tertiaryArr = secondaries[secondary];
+                    if (!Array.isArray(tertiaryArr)) {
+                        errors.push(`Second-level “${category} / ${secondary}” must map to an array of third-level labels.`);
+                        continue;
+                    }
+                    if (tertiaryArr.length < 1) errors.push(`Second-level “${category} / ${secondary}” must have at least 1 third-level label.`);
+                    if (tertiaryArr.length > 120) errors.push(`Second-level “${category} / ${secondary}” has too many third-level labels (max 120).`);
+                    totalTertiary += tertiaryArr.length;
+
+                    for (const tertiary of tertiaryArr) {
+                        if (typeof tertiary !== 'string' || !tertiary.trim()) {
+                            errors.push(`Third-level labels under “${category} / ${secondary}” must be non-empty strings.`);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (totalSecondary > 2000) errors.push('Soundwheel has too many second-level labels (max 2000 total).');
+            if (totalTertiary > 6000) errors.push('Soundwheel has too many third-level labels (max 6000 total).');
+
+            return { ok: errors.length === 0, errors };
+        }
+
+        function downloadJsonFile(obj, fileName) {
+            const jsonText = JSON.stringify(obj, null, 2);
+            const blob = new Blob([jsonText], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        async function loadFeelingsData() {
+            try {
+                const custom = loadCustomWheelFromStorage();
+                if (custom) {
+                    const v = validateSoundwheelStructure(custom);
+                    if (v.ok) {
+                        feelingsData = custom;
+                        return;
+                    } else {
+                        console.warn('Custom soundwheel in storage is invalid; ignoring.', v.errors);
+                        clearCustomWheelFromStorage();
+                    }
+                }
+
+                const resp = await fetch('./soundwheel.json', { cache: 'no-store' });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const obj = await resp.json();
+
+                if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+                    throw new Error('Invalid soundwheel.json format');
+                }
+
+                feelingsData = obj;
+            } catch (err) {
+                console.warn('Could not load soundwheel.json; the wheel will not render when opening via file://. Serve the folder with a local web server.', err);
+
+                const instructions = document.getElementById('instructions');
+                if (instructions) {
+                    instructions.textContent = 'Wheel unavailable — run a local server (python -m http.server) or upload a soundwheel (.json) from the menu';
+                }
+            }
+        }
+
+        // --- Default audio convention ---
+        // Default audio files are looked up by feeling name: ./assets/audio/<Feeling>.wav
+        // Example: "Let down" -> ./assets/audio/Let%20down.wav
+        function defaultAudioUrlForFeeling(feeling) {
+            const base = String(feeling || '').trim();
+            if (!base) return null;
+            return `./assets/audio/${encodeURIComponent(base)}.wav`;
+        }
+
+        // --- User recordings (IndexedDB) + audio override ---
+        const USER_AUDIO_DB = 'soundwheels';
+        const USER_AUDIO_STORE = 'userAudio';
+
+        function showToast(message, timeoutMs = 2400) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add('show');
+            window.clearTimeout(showToast._t);
+            showToast._t = window.setTimeout(() => toast.classList.remove('show'), timeoutMs);
+        }
+
+        function openUserAudioDb() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(USER_AUDIO_DB, 1);
+                req.onupgradeneeded = () => {
+                    const db = req.result;
+                    if (!db.objectStoreNames.contains(USER_AUDIO_STORE)) {
+                        db.createObjectStore(USER_AUDIO_STORE, { keyPath: 'feeling' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function withStore(mode, fn) {
+            const db = await openUserAudioDb();
+            try {
+                return await new Promise((resolve, reject) => {
+                    const tx = db.transaction(USER_AUDIO_STORE, mode);
+                    const store = tx.objectStore(USER_AUDIO_STORE);
+                    const result = fn(store);
+                    tx.oncomplete = () => resolve(result);
+                    tx.onabort = () => reject(tx.error);
+                    tx.onerror = () => reject(tx.error);
+                });
+            } finally {
+                db.close();
+            }
+        }
+
+        function idbReqToPromise(req) {
+            return new Promise((resolve, reject) => {
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function getUserRecording(feeling) {
+            return await withStore('readonly', (store) => idbReqToPromise(store.get(feeling)));
+        }
+
+        async function setUserRecording(feeling, blob) {
+            const rec = {
+                feeling,
+                blob,
+                mimeType: blob.type || 'audio/webm',
+                updatedAt: new Date().toISOString(),
+            };
+            await withStore('readwrite', (store) => idbReqToPromise(store.put(rec)));
+            setHasUserAudioOnWheel(feeling, true);
+        }
+
+        async function deleteUserRecording(feeling) {
+            await withStore('readwrite', (store) => idbReqToPromise(store.delete(feeling)));
+            setHasUserAudioOnWheel(feeling, false);
+        }
+
+        async function listUserRecordings() {
+            return await withStore('readonly', (store) => idbReqToPromise(store.getAll()));
+        }
+
+        async function clearAllUserRecordings() {
+            await withStore('readwrite', (store) => idbReqToPromise(store.clear()));
+        }
+
+        function setHasUserAudioOnWheel(feeling, has) {
+            if (!window.CSS || typeof CSS.escape !== 'function') return;
+            const selector = `path.segment[data-feeling="${CSS.escape(feeling)}"]`;
+            document.querySelectorAll(selector).forEach((el) => {
+                if (has) el.classList.add('has-user-audio');
+                else el.classList.remove('has-user-audio');
+            });
+        }
+
+        async function refreshUserAudioMarks() {
+            try {
+                const all = await listUserRecordings();
+                const feelingsWithAudio = new Set(all.map(r => r.feeling));
+                document.querySelectorAll('path.segment[data-feeling]').forEach((el) => {
+                    const f = el.getAttribute('data-feeling');
+                    if (feelingsWithAudio.has(f)) el.classList.add('has-user-audio');
+                    else el.classList.remove('has-user-audio');
+                });
+            } catch (e) {
+                console.warn('Could not refresh user audio marks', e);
+            }
+        }
+
+        // Audio player (default or user recording)
+        let currentAudio = null;
+        let currentAudioObjectUrl = null;
+        async function playEmotion(emotionName, { preferDefault = false } = {}) {
+            // Stop current audio if playing
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+                currentAudio = null;
+            }
+            if (currentAudioObjectUrl) {
+                URL.revokeObjectURL(currentAudioObjectUrl);
+                currentAudioObjectUrl = null;
+            }
+
+            try {
+                if (!preferDefault) {
+                    const rec = await getUserRecording(emotionName);
+                    if (rec && rec.blob) {
+                        currentAudioObjectUrl = URL.createObjectURL(rec.blob);
+                        currentAudio = new Audio(currentAudioObjectUrl);
+                        await currentAudio.play();
+                        return;
+                    }
+                }
+
+                const audioUrl = defaultAudioUrlForFeeling(emotionName);
+                if (!audioUrl) return;
+                currentAudio = new Audio(audioUrl);
+                await currentAudio.play();
+            } catch (err) {
+                console.error('Error playing audio:', err);
+                showToast('Could not play audio (check permissions / server)');
+            }
+        }
+
+        // --- Top-right menu ---
+        const menuButton = document.getElementById('menuButton');
+        const menuDropdown = document.getElementById('menuDropdown');
+        const exportZipBtn = document.getElementById('exportZipBtn');
+        const importZipBtn = document.getElementById('importZipBtn');
+        const clearMyAudioBtn = document.getElementById('clearMyAudioBtn');
+        const zipFileInput = document.getElementById('zipFileInput');
+
+        const downloadWheelBtn = document.getElementById('downloadWheelBtn');
+        const uploadWheelBtn = document.getElementById('uploadWheelBtn');
+        const resetWheelBtn = document.getElementById('resetWheelBtn');
+        const wheelFileInput = document.getElementById('wheelFileInput');
+
+        function closeMenu() {
+            menuDropdown.classList.remove('show');
+            menuButton.setAttribute('aria-expanded', 'false');
+        }
+
+        function toggleMenu() {
+            const isOpen = menuDropdown.classList.contains('show');
+            if (isOpen) closeMenu();
+            else {
+                menuDropdown.classList.add('show');
+                menuButton.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        menuButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleMenu();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!menuDropdown.contains(e.target) && e.target !== menuButton) closeMenu();
+        });
+
+        // Recorder panel state (non-modal)
+        const recorderPanel = document.getElementById('recorderPanel');
+        const recordClose = document.getElementById('recordClose');
+        const recordTitle = document.getElementById('recordTitle');
+        const recordStatus = document.getElementById('recordStatus');
+        const recordPreview = document.getElementById('recordPreview');
+
+        const startRecBtn = document.getElementById('startRecBtn');
+        const stopRecBtn = document.getElementById('stopRecBtn');
+        const playRecBtn = document.getElementById('playRecBtn');
+        const useDefaultBtn = document.getElementById('useDefaultBtn');
+
+        let activeFeeling = null;
+        let mediaStream = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recordedBlob = null;
+        let recordedObjectUrl = null;
+
+        function openRecorderPanel() {
+            recorderPanel.classList.remove('collapsed');
+            recordClose.textContent = 'Collapse';
+        }
+
+        function collapseRecorderPanel() {
+            recorderPanel.classList.add('collapsed');
+            recordClose.textContent = 'Open';
+        }
+
+        function selectFeelingInRecorder(feeling) {
+            activeFeeling = feeling;
+            recordTitle.textContent = `Record: ${feeling}`;
+            recordStatus.textContent = '';
+            recordPreview.src = '';
+            recordedChunks = [];
+            recordedBlob = null;
+            if (recordedObjectUrl) {
+                URL.revokeObjectURL(recordedObjectUrl);
+                recordedObjectUrl = null;
+            }
+
+            startRecBtn.disabled = false;
+            stopRecBtn.disabled = true;
+            playRecBtn.disabled = true;
+            useDefaultBtn.disabled = true;
+
+            // async refresh delete button state
+            (async () => {
+                try {
+                    const existing = await getUserRecording(feeling);
+                    useDefaultBtn.disabled = !(existing && existing.blob);
+                    recordStatus.textContent = existing && existing.blob
+                        ? 'This label has a saved recording (outlined on the wheel).'
+                        : 'No saved recording for this label yet.';
+                } catch {
+                    useDefaultBtn.disabled = true;
+                }
+            })();
+            const sub = document.getElementById('recorderMiniSub');
+            if (sub) sub.textContent = `Selected: ${feeling}`;
+        }
+
+        function stopAndReleaseRecorder() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                try { mediaRecorder.stop(); } catch {}
+            }
+            mediaRecorder = null;
+
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(t => t.stop());
+                mediaStream = null;
+            }
+            if (recordedObjectUrl) {
+                URL.revokeObjectURL(recordedObjectUrl);
+                recordedObjectUrl = null;
+            }
+            recordedBlob = null;
+            recordedChunks = [];
+        }
+
+        recordClose.addEventListener('click', () => {
+            const isCollapsed = recorderPanel.classList.contains('collapsed');
+            if (isCollapsed) {
+                openRecorderPanel();
+            } else {
+                // collapsing also stops recording so the mic isn't left on
+                stopAndReleaseRecorder();
+                collapseRecorderPanel();
+            }
+        });
+
+        async function startRecording() {
+            if (!activeFeeling) return;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Recording not supported in this browser');
+                return;
+            }
+            if (typeof MediaRecorder === 'undefined') {
+                showToast('MediaRecorder not available in this browser');
+                return;
+            }
+            recordedChunks = [];
+            recordedBlob = null;
+            if (recordedObjectUrl) {
+                URL.revokeObjectURL(recordedObjectUrl);
+                recordedObjectUrl = null;
+            }
+
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                let options = undefined;
+                const preferredTypes = [
+                    'audio/webm;codecs=opus',
+                    'audio/webm',
+                    'audio/ogg;codecs=opus',
+                    'audio/ogg'
+                ];
+                for (const t of preferredTypes) {
+                    if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) {
+                        options = { mimeType: t };
+                        break;
+                    }
+                }
+
+                mediaRecorder = new MediaRecorder(mediaStream, options);
+                mediaRecorder.ondataavailable = (evt) => {
+                    if (evt.data && evt.data.size > 0) recordedChunks.push(evt.data);
+                };
+                mediaRecorder.onstop = () => {
+                    recordedBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                    recordedObjectUrl = URL.createObjectURL(recordedBlob);
+                    recordPreview.src = recordedObjectUrl;
+                    playRecBtn.disabled = false;
+
+                    // Auto-apply on stop (no explicit Save button)
+                    const feelingToSave = activeFeeling;
+                    setUserRecording(feelingToSave, recordedBlob)
+                        .then(() => {
+                            useDefaultBtn.disabled = false;
+                            recordStatus.textContent = `Recorded ${Math.round(recordedBlob.size / 1024)} KB. Applied to “${feelingToSave}”.`;
+                            showToast(`Updated audio for “${feelingToSave}”`);
+                        })
+                        .catch((e) => {
+                            console.error('Auto-save failed', e);
+                            recordStatus.textContent = 'Recorded, but could not save locally.';
+                            showToast('Could not save recording');
+                        });
+                };
+
+                mediaRecorder.start();
+                startRecBtn.disabled = true;
+                stopRecBtn.disabled = false;
+                playRecBtn.disabled = true;
+                useDefaultBtn.disabled = true;
+                recordStatus.textContent = 'Recording…';
+            } catch (e) {
+                console.error('Could not start recording', e);
+                showToast('Could not access microphone (permission denied?)');
+            }
+        }
+
+        function stopRecording() {
+            if (!mediaRecorder) return;
+            if (mediaRecorder.state === 'inactive') return;
+            try {
+                mediaRecorder.stop();
+            } catch (e) {
+                console.warn('Stop recorder failed', e);
+            }
+            stopRecBtn.disabled = true;
+            startRecBtn.disabled = false;
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(t => t.stop());
+                mediaStream = null;
+            }
+        }
+
+        async function useDefault() {
+            if (!activeFeeling) return;
+            await deleteUserRecording(activeFeeling);
+            useDefaultBtn.disabled = true;
+            showToast(`Reverted “${activeFeeling}” to default`);
+            recordStatus.textContent = 'No saved recording for this label.';
+        }
+
+        startRecBtn.addEventListener('click', startRecording);
+        stopRecBtn.addEventListener('click', stopRecording);
+        playRecBtn.addEventListener('click', () => {
+            if (recordPreview && recordPreview.src) recordPreview.play().catch(() => {});
+        });
+        useDefaultBtn.addEventListener('click', useDefault);
+
+        function handleFeelingClick(name) {
+            // Always: play mapped audio (user override if present, otherwise default)
+            playEmotion(name);
+            // Also: select in the recorder panel (recording is always available by expanding the pane)
+            selectFeelingInRecorder(name);
+        }
+
+        // --- ZIP export/import ---
+        function safeZipPathPartFromFeeling(feeling) {
+            // Keep the human-readable feeling text, but make it safe for zip paths.
+            // (No slashes, no control characters, no leading/trailing spaces.)
+            return String(feeling || '')
+                .replace(/[\u0000-\u001F\u007F]/g, '')
+                .trim()
+                .replace(/[\\/]+/g, '_')
+                .slice(0, 120) || 'feeling';
+        }
+
+        async function exportUserAudioZip() {
+            if (!window.JSZip) {
+                showToast('JSZip failed to load (need internet?)');
+                return;
+            }
+            const all = await listUserRecordings();
+            if (!all.length) {
+                showToast('No saved recordings to export');
+                return;
+            }
+            const zip = new JSZip();
+            const manifest = {
+                format: 'soundwheels-user-audio',
+                version: 1,
+                createdAt: new Date().toISOString(),
+                entries: [],
+            };
+
+            const usedNames = new Set();
+            for (const rec of all) {
+                if (!rec || !rec.feeling || !rec.blob) continue;
+                const ext = (rec.mimeType || rec.blob.type || '').includes('ogg') ? 'ogg'
+                    : (rec.mimeType || rec.blob.type || '').includes('wav') ? 'wav'
+                    : 'webm';
+                let base = safeZipPathPartFromFeeling(rec.feeling);
+                let fileName = `audio/${base}.${ext}`;
+                let i = 2;
+                while (usedNames.has(fileName)) {
+                    fileName = `audio/${base}_${i}.${ext}`;
+                    i++;
+                }
+                usedNames.add(fileName);
+
+                const ab = await rec.blob.arrayBuffer();
+                zip.file(fileName, ab);
+                manifest.entries.push({
+                    feeling: rec.feeling,
+                    fileName,
+                    mimeType: rec.mimeType || rec.blob.type || 'application/octet-stream',
+                    updatedAt: rec.updatedAt || null,
+                });
+            }
+
+            zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+            const blob = await zip.generateAsync({ type: 'blob' });
+
+            const a = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `soundwheels-audio-${new Date().toISOString().replace(/[:.]/g, '-')}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${manifest.entries.length} recordings`);
+        }
+
+        function feelingFromZipFileName(fileName) {
+            const justName = String(fileName || '').split('/').pop() || '';
+            const withoutExt = justName.replace(/\.[a-z0-9]+$/i, '');
+            // Support names that were URI-encoded before being placed in the zip.
+            try {
+                return decodeURIComponent(withoutExt);
+            } catch {
+                return withoutExt;
+            }
+        }
+
+        async function importUserAudioZip(file) {
+            if (!window.JSZip) {
+                showToast('JSZip failed to load (need internet?)');
+                return;
+            }
+            if (!file) return;
+            const zip = await JSZip.loadAsync(file);
+            const manifestFile = zip.file('manifest.json');
+            let imported = 0;
+            let skipped = 0;
+
+            if (manifestFile) {
+                let manifest;
+                try {
+                    const manifestText = await manifestFile.async('text');
+                    manifest = JSON.parse(manifestText);
+                } catch (e) {
+                    showToast('Could not read manifest.json');
+                    return;
+                }
+                if (!manifest || !Array.isArray(manifest.entries)) {
+                    showToast('Invalid manifest.json');
+                    return;
+                }
+
+                for (const entry of manifest.entries) {
+                    if (!entry || !entry.feeling || !entry.fileName) {
+                        skipped++;
+                        continue;
+                    }
+                    const audioFile = zip.file(entry.fileName);
+                    if (!audioFile) {
+                        skipped++;
+                        continue;
+                    }
+                    const ab = await audioFile.async('arraybuffer');
+                    const blob = new Blob([ab], { type: entry.mimeType || 'audio/webm' });
+                    await setUserRecording(entry.feeling, blob);
+                    imported++;
+                }
+            } else {
+                // No manifest: infer feeling from filenames like audio/<Feeling>.wav
+                const allowedExt = /\.(wav|webm|ogg|mp3|m4a)$/i;
+                const allFiles = Object.keys(zip.files || {});
+                for (const name of allFiles) {
+                    if (!name || name.endsWith('/')) continue;
+                    if (!allowedExt.test(name)) continue;
+
+                    // Prefer files under audio/ but accept root-level too.
+                    const isInAudioDir = /^audio\//i.test(name);
+                    if (!isInAudioDir && name.includes('/')) continue;
+
+                    const feeling = feelingFromZipFileName(name);
+                    if (!feeling) {
+                        skipped++;
+                        continue;
+                    }
+                    const audioFile = zip.file(name);
+                    if (!audioFile) {
+                        skipped++;
+                        continue;
+                    }
+                    const ab = await audioFile.async('arraybuffer');
+                    const mimeGuess = name.toLowerCase().endsWith('.wav') ? 'audio/wav'
+                        : name.toLowerCase().endsWith('.ogg') ? 'audio/ogg'
+                        : name.toLowerCase().endsWith('.mp3') ? 'audio/mpeg'
+                        : name.toLowerCase().endsWith('.m4a') ? 'audio/mp4'
+                        : 'audio/webm';
+                    const blob = new Blob([ab], { type: mimeGuess });
+                    await setUserRecording(feeling, blob);
+                    imported++;
+                }
+            }
+
+            await refreshUserAudioMarks();
+            showToast(`Imported ${imported} recordings${skipped ? ` (${skipped} skipped)` : ''}`);
+        }
+
+        exportZipBtn.addEventListener('click', () => {
+            exportUserAudioZip().catch((e) => {
+                console.error(e);
+                showToast('Export failed');
+            });
+            closeMenu();
+        });
+
+        importZipBtn.addEventListener('click', () => {
+            zipFileInput.click();
+            closeMenu();
+        });
+        zipFileInput.addEventListener('change', async () => {
+            const file = zipFileInput.files && zipFileInput.files[0];
+            zipFileInput.value = '';
+            try {
+                await importUserAudioZip(file);
+            } catch (e) {
+                console.error(e);
+                showToast('Import failed');
+            }
+        });
+
+        clearMyAudioBtn.addEventListener('click', async () => {
+            const ok = confirm('Delete ALL your saved recordings on this device?');
+            if (!ok) return;
+            try {
+                await clearAllUserRecordings();
+                await refreshUserAudioMarks();
+                showToast('Cleared all saved recordings');
+            } catch (e) {
+                console.error(e);
+                showToast('Could not clear recordings');
+            }
+            closeMenu();
+        });
+
+        // --- Soundwheel upload/download ---
+        function applySoundwheel(obj, { persist = true } = {}) {
+            const v = validateSoundwheelStructure(obj);
+            if (!v.ok) {
+                showToast('Invalid soundwheel (.json)');
+                alert('Invalid soundwheel.\n\n' + v.errors.join('\n'));
+                return false;
+            }
+
+            feelingsData = obj;
+            if (persist) {
+                try { saveCustomWheelToStorage(obj); } catch (e) { console.warn('Could not persist custom wheel', e); }
+            }
+            createWheel();
+            refreshUserAudioMarks().catch(() => {});
+            showToast('Loaded soundwheel');
+
+            const instructions = document.getElementById('instructions');
+            if (instructions) instructions.textContent = 'Spin around and click a segment';
+            return true;
+        }
+
+        downloadWheelBtn.addEventListener('click', () => {
+            try {
+                if (!feelingsData) {
+                    showToast('Nothing to download yet');
+                    return;
+                }
+                const name = `soundwheel-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+                downloadJsonFile(feelingsData, name);
+                showToast('Downloaded soundwheel');
+            } catch (e) {
+                console.error(e);
+                showToast('Download failed');
+            }
+            closeMenu();
+        });
+
+        uploadWheelBtn.addEventListener('click', () => {
+            wheelFileInput.click();
+            closeMenu();
+        });
+
+        wheelFileInput.addEventListener('change', async () => {
+            const file = wheelFileInput.files && wheelFileInput.files[0];
+            wheelFileInput.value = '';
+            if (!file) return;
+
+            try {
+                const text = await file.text();
+                const obj = JSON.parse(text);
+                applySoundwheel(obj, { persist: true });
+            } catch (e) {
+                console.error(e);
+                showToast('Upload failed');
+                alert('Could not read that file as JSON.');
+            }
+        });
+
+        resetWheelBtn.addEventListener('click', async () => {
+            const ok = confirm('Reset soundwheel to the default (soundwheel.json) on this site?');
+            if (!ok) return;
+            try {
+                clearCustomWheelFromStorage();
+                await loadFeelingsData();
+                createWheel();
+                await refreshUserAudioMarks();
+                showToast('Reset soundwheel');
+            } catch (e) {
+                console.error(e);
+                showToast('Reset failed');
+            }
+            closeMenu();
+        });
+
+        // Default color palette for the built-in wheel (top-level keys).
+        const topLevelColors = {
+            "Angry": "#FF9999",
+            "Disgusted": "#AAAAAA",
+            "Sad": "#99BBDD",
+            "Happy": "#FFEE88",
+            "Surprised": "#DD99DD",
+            "Bad": "#99DDBB",
+            "Fearful": "#FFCC77"
+        };
+
+        function hslToHex(h, s, l) {
+            // h: 0..360, s/l: 0..100
+            s /= 100;
+            l /= 100;
+            const c = (1 - Math.abs(2 * l - 1)) * s;
+            const hh = (h % 360) / 60;
+            const x = c * (1 - Math.abs((hh % 2) - 1));
+            let r = 0, g = 0, b = 0;
+            if (0 <= hh && hh < 1) { r = c; g = x; b = 0; }
+            else if (1 <= hh && hh < 2) { r = x; g = c; b = 0; }
+            else if (2 <= hh && hh < 3) { r = 0; g = c; b = x; }
+            else if (3 <= hh && hh < 4) { r = 0; g = x; b = c; }
+            else if (4 <= hh && hh < 5) { r = x; g = 0; b = c; }
+            else { r = c; g = 0; b = x; }
+            const m = l - c / 2;
+            const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+            return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+        }
+
+        const _autoTopLevelColorCache = new Map();
+        function getTopLevelBaseColor(topLevelLabel, index, total) {
+            if (topLevelColors[topLevelLabel]) return topLevelColors[topLevelLabel];
+            const key = `${topLevelLabel}::${index}::${total}`;
+            if (_autoTopLevelColorCache.has(key)) return _autoTopLevelColorCache.get(key);
+            const hue = (index / Math.max(1, total)) * 360;
+            const hex = hslToHex(hue, 65, 70);
+            _autoTopLevelColorCache.set(key, hex);
+            return hex;
+        }
+
+        const centerX = 400;
+        const centerY = 400;
+        const innerRadius = 80;
+        const middleRadius = 180;
+        const outerRadius = 380;
+
+        function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
+            const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+            return {
+                x: centerX + (radius * Math.cos(angleInRadians)),
+                y: centerY + (radius * Math.sin(angleInRadians))
+            };
+        }
+
+        function describeArc(x, y, radius, startAngle, endAngle, innerRadius) {
+            const start = polarToCartesian(x, y, radius, endAngle);
+            const end = polarToCartesian(x, y, radius, startAngle);
+            const innerStart = polarToCartesian(x, y, innerRadius, endAngle);
+            const innerEnd = polarToCartesian(x, y, innerRadius, startAngle);
+            
+            const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+            
+            const d = [
+                "M", start.x, start.y,
+                "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y,
+                "L", innerEnd.x, innerEnd.y,
+                "A", innerRadius, innerRadius, 0, largeArcFlag, 1, innerStart.x, innerStart.y,
+                "Z"
+            ].join(" ");
+            
+            return d;
+        }
+
+        function getTextPathId(level1, level2, level3) {
+            return `path-${level1}-${level2}-${level3 || 'main'}`.replace(/\s+/g, '-');
+        }
+
+        function createCurvedTextPath(id, centerX, centerY, radius, startAngle, endAngle) {
+            const start = polarToCartesian(centerX, centerY, radius, startAngle);
+            const end = polarToCartesian(centerX, centerY, radius, endAngle);
+            const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+            
+            const d = [
+                "M", start.x, start.y,
+                "A", radius, radius, 0, largeArcFlag, 1, end.x, end.y
+            ].join(" ");
+            
+            return d;
+        }
+
+        function createWheel() {
+            if (!feelingsData) return;
+            const wheelGroup = document.getElementById('wheelGroup');
+
+            // Clear previous wheel (important for re-render after upload)
+            while (wheelGroup.firstChild) wheelGroup.removeChild(wheelGroup.firstChild);
+
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            wheelGroup.appendChild(defs);
+            
+            const level1Keys = Object.keys(feelingsData);
+            const level1Angle = 360 / level1Keys.length;
+            
+            level1Keys.forEach((level1, level1Index) => {
+                const baseColor = getTopLevelBaseColor(level1, level1Index, level1Keys.length);
+                const level1StartAngle = level1Index * level1Angle;
+                const level1EndAngle = level1StartAngle + level1Angle;
+                const level2Keys = Object.keys(feelingsData[level1]);
+                const level2Angle = level1Angle / level2Keys.length;
+                
+                // Create inner circle segment for top-level label
+                const innerPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                innerPath.setAttribute('d', describeArc(centerX, centerY, innerRadius, level1StartAngle, level1EndAngle, 0));
+                innerPath.setAttribute('fill', baseColor);
+                innerPath.setAttribute('class', 'segment');
+                innerPath.setAttribute('data-feeling', level1);
+                innerPath.style.cursor = 'pointer';
+                innerPath.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleFeelingClick(level1);
+                });
+                wheelGroup.appendChild(innerPath);
+                
+                // Add top-level label text (rotated 90 degrees)
+                const mainText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                mainText.setAttribute('font-size', '16');
+                mainText.setAttribute('font-weight', 'bold');
+                mainText.setAttribute('fill', getContrastColor(baseColor));
+                mainText.setAttribute('text-anchor', 'middle');
+                mainText.setAttribute('dominant-baseline', 'middle');
+                
+                // Calculate position at the center angle of the segment
+                const mainAngle = level1StartAngle + level1Angle / 2;
+                const mainPos = polarToCartesian(centerX, centerY, innerRadius * 0.5, mainAngle);
+                
+                // Apply rotation: 90 degrees base rotation plus the angle
+                mainText.setAttribute('transform', `translate(${mainPos.x}, ${mainPos.y}) rotate(${mainAngle - 90})`);
+                mainText.textContent = level1;
+                wheelGroup.appendChild(mainText);
+                
+                level2Keys.forEach((level2, level2Index) => {
+                    const level2StartAngle = level1StartAngle + (level2Index * level2Angle);
+                    const level2EndAngle = level2StartAngle + level2Angle;
+                    const level3Labels = feelingsData[level1][level2];
+                    const level3Angle = level2Angle / level3Labels.length;
+                    
+                    // Slightly darker shade for middle ring
+                    const middleColor = shadeColor(baseColor, -15);
+                    
+                    // Create middle ring segment
+                    const middlePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    middlePath.setAttribute('d', describeArc(centerX, centerY, middleRadius, level2StartAngle, level2EndAngle, innerRadius));
+                    middlePath.setAttribute('fill', middleColor);
+                    middlePath.setAttribute('class', 'segment');
+                    middlePath.setAttribute('data-feeling', level2);
+                    middlePath.style.cursor = 'pointer';
+                    middlePath.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        handleFeelingClick(level2);
+                    });
+                    wheelGroup.appendChild(middlePath);
+                    
+                    // Add middle ring label text (rotated 90 degrees)
+                    const secText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    secText.setAttribute('font-size', '16');
+                    secText.setAttribute('fill', getContrastColor(middleColor));
+                    secText.setAttribute('text-anchor', 'middle');
+                    secText.setAttribute('dominant-baseline', 'middle');
+                    
+                    // Calculate position at the center angle of the segment
+                    const secAngle = level2StartAngle + level2Angle / 2;
+                    const secPos = polarToCartesian(centerX, centerY, (innerRadius + middleRadius) / 2, secAngle);
+                    
+                    // Apply rotation: angle minus 90 degrees
+                    secText.setAttribute('transform', `translate(${secPos.x}, ${secPos.y}) rotate(${secAngle - 90})`);
+                    secText.textContent = level2;
+                    wheelGroup.appendChild(secText);
+                    
+                    level3Labels.forEach((level3, level3Index) => {
+                        const level3StartAngle = level2StartAngle + (level3Index * level3Angle);
+                        const level3EndAngle = level3StartAngle + level3Angle;
+                        
+                        // Even darker shade for outer ring
+                        const outerColor = shadeColor(baseColor, -30);
+                        
+                        // Create outer ring segment
+                        const outerPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        outerPath.setAttribute('d', describeArc(centerX, centerY, outerRadius, level3StartAngle, level3EndAngle, middleRadius));
+                        outerPath.setAttribute('fill', outerColor);
+                        outerPath.setAttribute('class', 'segment');
+                        outerPath.setAttribute('data-feeling', level3);
+                        outerPath.style.cursor = 'pointer';
+                        outerPath.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            handleFeelingClick(level3);
+                        });
+                        wheelGroup.appendChild(outerPath);
+                        
+                        // Add outer ring label text (rotated 90 degrees)
+                        const tertText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                        tertText.setAttribute('font-size', '16');
+                        tertText.setAttribute('fill', getContrastColor(outerColor));
+                        tertText.setAttribute('text-anchor', 'middle');
+                        tertText.setAttribute('dominant-baseline', 'middle');
+                        
+                        // Calculate position at the center angle of the segment
+                        const tertAngle = level3StartAngle + level3Angle / 2;
+                        const tertPos = polarToCartesian(centerX, centerY, (middleRadius + outerRadius) / 2, tertAngle);
+                        
+                        // Apply rotation: angle minus 90 degrees
+                        tertText.setAttribute('transform', `translate(${tertPos.x}, ${tertPos.y}) rotate(${tertAngle - 90})`);
+                        tertText.textContent = level3;
+                        wheelGroup.appendChild(tertText);
+                    });
+                });
+            });
+        }
+
+        function shadeColor(color, percent) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255))
+                .toString(16).slice(1);
+        }
+
+        function getContrastColor(hexColor) {
+            // Convert hex to RGB
+            const num = parseInt(hexColor.replace("#", ""), 16);
+            const r = (num >> 16) & 255;
+            const g = (num >> 8) & 255;
+            const b = num & 255;
+            
+            // Calculate relative luminance using WCAG formula
+            const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            
+            // Return black for light backgrounds, white for dark backgrounds
+            // Adjusted threshold to make orange use white text
+            return luminance > 0.6 ? '#000' : '#fff';
+        }
+
+        // Spinning functionality
+        let isDragging = false;
+        let startAngle = 0;
+        let currentRotation = 0;
+        let lastAngle = 0;
+        let velocity = 0;
+        let lastTime = 0;
+        let animationId = null;
+
+        const container = document.getElementById('container');
+        const wheelGroup = document.getElementById('wheelGroup');
+
+        function getAngle(clientX, clientY) {
+            const rect = container.getBoundingClientRect();
+            const x = clientX - rect.left - rect.width / 2;
+            const y = clientY - rect.top - rect.height / 2;
+            return Math.atan2(y, x) * 180 / Math.PI;
+        }
+
+        function startDrag(e) {
+            isDragging = true;
+            container.classList.add('grabbing');
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            startAngle = getAngle(clientX, clientY) - currentRotation;
+            lastAngle = getAngle(clientX, clientY);
+            velocity = 0;
+            lastTime = Date.now();
+            
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const currentAngle = getAngle(clientX, clientY);
+            currentRotation = currentAngle - startAngle;
+            
+            const currentTime = Date.now();
+            const deltaTime = currentTime - lastTime;
+            const deltaAngle = currentAngle - lastAngle;
+            
+            if (deltaTime > 0) {
+                velocity = deltaAngle / deltaTime;
+            }
+            
+            lastAngle = currentAngle;
+            lastTime = currentTime;
+            
+            wheelGroup.style.transform = `rotate(${currentRotation}deg)`;
+        }
+
+        function endDrag() {
+            if (!isDragging) return;
+            isDragging = false;
+            container.classList.remove('grabbing');
+            
+            // Apply momentum
+            if (Math.abs(velocity) > 0.1) {
+                animateInertia();
+            }
+        }
+
+        function animateInertia() {
+            const friction = 0.95;
+            velocity *= friction;
+            currentRotation += velocity * 16;
+            wheelGroup.style.transform = `rotate(${currentRotation}deg)`;
+            
+            if (Math.abs(velocity) > 0.01) {
+                animationId = requestAnimationFrame(animateInertia);
+            }
+        }
+
+        // Mouse events
+        container.addEventListener('mousedown', startDrag);
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', endDrag);
+
+        // Touch events
+        container.addEventListener('touchstart', startDrag, { passive: false });
+        document.addEventListener('touchmove', drag, { passive: false });
+        document.addEventListener('touchend', endDrag);
+
+        // Modal functionality
+        const modal = document.getElementById('modal');
+        const helpButton = document.getElementById('helpButton');
+        const closeModal = document.getElementById('closeModal');
+
+        helpButton.addEventListener('click', () => {
+            modal.classList.add('show');
+        });
+
+        closeModal.addEventListener('click', () => {
+            modal.classList.remove('show');
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('show');
+            }
+        });
+
+        // Initialize
+        (async () => {
+            await Promise.all([
+                loadFeelingsData(),
+            ]);
+            createWheel();
+            await refreshUserAudioMarks();
+        })();
+    </script>
+</body>
+</html>
