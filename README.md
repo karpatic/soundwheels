@@ -1,5 +1,7 @@
 # Soundwheels
 
+![Soundwheels webpage snapshot](./image.png)
+
 Live app: https://karpatic.github.io/soundwheels/
 
 Soundwheels is a friendly interactive wheel you can explore in your browser.
